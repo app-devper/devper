@@ -1,0 +1,300 @@
+openapi: 3.0.3
+info:
+  title: Pharmacy POS - Full Product Management API
+  description: Full API specification for managing products in Pharmacy POS, including stock, promotions, and drug labels.
+  version: 1.0.0
+servers:
+  - url: https://api.pharmacy-pos.com
+
+security:
+  - bearerAuth: []
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    Product:
+      type: object
+      properties:
+        id: { type: string, example: p_123456 }
+        name: { type: string, example: Paracetamol 500mg }
+        sku: { type: string, example: PARA500 }
+        barcode: { type: string, example: 8851234567890 }
+        category: { type: string, example: Medicine }
+        manufacturer: { type: string, example: Thai Pharma Co., Ltd. }
+        lotNumber: { type: string, example: LOT20250918 }
+        expiryDate: { type: string, format: date, example: 2026-12-31 }
+        price: { type: number, format: float, example: 45.50 }
+        stock: { type: integer, example: 120 }
+        unit: { type: string, example: Box }
+  hazardousControlled: { type: boolean, example: false, description: "บัญชี ข.ย.11 ต้องบันทึกการขายทุกครั้ง (hazardous ledger)" }
+  reportableFda: { type: boolean, example: false, description: "บัญชี ข.ย.13 ต้องรวมในรายงานส่ง อย." }
+        label:
+          type: object
+          nullable: true
+          properties:
+            title: { type: string, example: "Paracetamol 500mg" }
+            instructions: { type: string, example: "Take 1 tablet every 6 hours after meals" }
+            warnings: { type: string, example: "Do not exceed 4 tablets per day" }
+            storage: { type: string, example: "Keep below 30°C, away from sunlight" }
+        promotions:
+          type: array
+          items: { $ref: '#/components/schemas/Promotion' }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    Promotion:
+      type: object
+      properties:
+        id: { type: string, example: promo_123 }
+        name: { type: string, example: "Buy 1 Get 1 Free" }
+        description: { type: string, example: "Applies to Paracetamol 500mg only" }
+        type: { type: string, enum: [DISCOUNT, BUY_X_GET_Y, FIXED_PRICE], example: BUY_X_GET_Y }
+        discountPercent: { type: number, format: float, example: 10.0 }
+        buyQuantity: { type: integer, example: 1 }
+        getQuantity: { type: integer, example: 1 }
+        applicableProducts:
+          type: array
+          description: List of product IDs this promotion applies to (for global / multi-product promotions)
+          items: { type: string, example: p_123456 }
+        startDate: { type: string, format: date, example: 2025-09-01 }
+        endDate: { type: string, format: date, example: 2025-12-31 }
+        isActive: { type: boolean, example: true }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    StockAdjustment:
+      type: object
+      properties:
+        quantity: { type: integer, example: 50 }
+        type: { type: string, enum: [INCREASE, DECREASE, SET], example: INCREASE }
+
+paths:
+  /api/v1/products:
+    post:
+      summary: Create new product
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, sku, price, stock, expiryDate]
+              properties:
+                name: { type: string }
+                sku: { type: string }
+                barcode: { type: string }
+                category: { type: string }
+                manufacturer: { type: string }
+                lotNumber: { type: string }
+                expiryDate: { type: string, format: date }
+                price: { type: number, format: float }
+                stock: { type: integer }
+                unit: { type: string }
+      responses:
+        '201':
+          description: Product created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Product' }
+    get:
+      summary: List products
+      parameters:
+        - in: query
+          name: category
+          schema: { type: string }
+        - in: query
+          name: search
+          schema: { type: string }
+          description: Search by name, sku, or barcode
+        - in: query
+          name: page
+          schema: { type: integer, default: 1 }
+        - in: query
+          name: limit
+          schema: { type: integer, default: 20 }
+      responses:
+        '200':
+          description: List of products
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  total: { type: integer }
+                  products:
+                    type: array
+                    items: { $ref: '#/components/schemas/Product' }
+  /api/v1/products/{id}:
+    get:
+      summary: Get product details
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Product detail
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Product' }
+    put:
+      summary: Update product
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: { type: string }
+                sku: { type: string }
+                barcode: { type: string }
+                category: { type: string }
+                manufacturer: { type: string }
+                lotNumber: { type: string }
+                expiryDate: { type: string, format: date }
+                price: { type: number, format: float }
+                stock: { type: integer }
+                unit: { type: string }
+      responses:
+        '200':
+          description: Updated product
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Product' }
+    delete:
+      summary: Delete product
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Product deleted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message: { type: string, example: Product deleted successfully }
+  /api/v1/products/{id}/label:
+    get:
+      summary: Get product label
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Product label
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  title: { type: string }
+                  instructions: { type: string }
+                  warnings: { type: string }
+                  storage: { type: string }
+    put:
+      summary: Update product label
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title: { type: string }
+                instructions: { type: string }
+                warnings: { type: string }
+                storage: { type: string }
+      responses:
+        '200':
+          description: Updated product label
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Product' }
+  /api/v1/products/{id}/stock:
+    patch:
+      summary: Adjust product stock
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/StockAdjustment' }
+      responses:
+        '200':
+          description: Stock updated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Product' }
+  /api/v1/products/{id}/promotions:
+    get:
+      summary: List promotions for product
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Promotions applied to the product
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Promotion' }
+    post:
+      summary: Add promotion to product
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, type, startDate, endDate]
+              properties:
+                name: { type: string }
+                description: { type: string }
+                type: { type: string, enum: [DISCOUNT, BUY_X_GET_Y, FIXED_PRICE] }
+                discountPercent: { type: number, format: float }
+                buyQuantity: { type: integer }
+                getQuantity: { type: integer }
+                applicableProducts:
+                  type: array
+                  items: { type: string }
+                startDate: { type: string, format: date }
+                endDate: { type: string, format: date }
+      responses:
+        '201':
+          description: Promotion added to product
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Product' }

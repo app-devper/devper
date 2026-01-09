@@ -1,0 +1,255 @@
+openapi: 3.0.3
+info:
+  title: Pharmacy POS - Customer Management API
+  description: API specification for managing customers, memberships, and loyalty points in the Pharmacy POS system.
+  version: 1.0.0
+servers:
+  - url: https://api.pharmacy-pos.com
+
+security:
+  - bearerAuth: []
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    Customer:
+      type: object
+      properties:
+        id: { type: string, example: cust_123456 }
+        name: { type: string, example: John Doe }
+        phone: { type: string, example: "+66891234567" }
+        email: { type: string, example: "john.doe@email.com" }
+        address: { type: string, example: "123 Main St, Bangkok" }
+        dateOfBirth: { type: string, format: date, example: 1990-05-12 }
+        membershipLevel: { type: string, enum: [STANDARD, SILVER, GOLD, PLATINUM], example: SILVER }
+        loyaltyPoints: { type: integer, example: 150 }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    LoyaltyTransaction:
+      type: object
+      properties:
+        id: { type: string, example: lt_98765 }
+        customerId: { type: string, example: cust_123456 }
+  type: { type: string, enum: [EARN, REDEEM, ADJUST, REVERSAL], example: EARN }
+        points: { type: integer, example: 50 }
+        description: { type: string, example: Earned from purchase INV-20250918-0012 }
+        createdAt: { type: string, format: date-time }
+  referenceId: { type: string, nullable: true, description: ID this transaction relates to (sale, refund, manual adjustment) }
+    LoyaltyAccrualRequest:
+      type: object
+      required: [points, description]
+      properties:
+        points: { type: integer, minimum: 1, example: 75 }
+        description: { type: string, example: Earned from sale sale_123456 }
+        referenceId: { type: string, example: sale_123456 }
+    LoyaltyRedemptionRequest:
+      type: object
+      required: [points, description]
+      properties:
+        points: { type: integer, minimum: 1, example: 100 }
+        description: { type: string, example: Redeemed for discount at checkout }
+        referenceId: { type: string, example: sale_987654 }
+
+paths:
+  /api/v1/customers:
+    post:
+      summary: Create new customer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, phone]
+              properties:
+                name: { type: string }
+                phone: { type: string }
+                email: { type: string }
+                address: { type: string }
+                dateOfBirth: { type: string, format: date }
+      responses:
+        '201': { description: Customer created, content: { application/json: { schema: { $ref: '#/components/schemas/Customer' } } } }
+    get:
+      summary: List customers
+      parameters:
+        - in: query
+          name: search
+          schema: { type: string }
+          description: Search by name, phone, or email
+        - in: query
+          name: membershipLevel
+          schema: { type: string, enum: [STANDARD, SILVER, GOLD, PLATINUM] }
+        - in: query
+          name: page
+          schema: { type: integer, minimum: 1, default: 1 }
+          description: Page number (starts at 1)
+        - in: query
+          name: limit
+          schema: { type: integer, minimum: 1, default: 20 }
+          description: Page size (max 100 recommended)
+      responses:
+        '200':
+          description: List of customers
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  total: { type: integer }
+                  page: { type: integer }
+                  limit: { type: integer }
+                  customers:
+                    type: array
+                    items: { $ref: '#/components/schemas/Customer' }
+  /api/v1/customers/{id}:
+    get:
+      summary: Get customer detail
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: Customer detail, content: { application/json: { schema: { $ref: '#/components/schemas/Customer' } } } }
+    put:
+      summary: Update customer
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: { type: string }
+                phone: { type: string }
+                email: { type: string }
+                address: { type: string }
+                dateOfBirth: { type: string, format: date }
+                membershipLevel: { type: string, enum: [STANDARD, SILVER, GOLD, PLATINUM] }
+      responses:
+        '200': { description: Updated customer, content: { application/json: { schema: { $ref: '#/components/schemas/Customer' } } } }
+    delete:
+      summary: Delete customer
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Customer deleted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message: { type: string, example: Customer deleted successfully }
+  /api/v1/customers/{id}/loyalty:
+    get:
+      summary: Get loyalty point history
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+        - in: query
+          name: page
+          schema: { type: integer, minimum: 1, default: 1 }
+        - in: query
+          name: limit
+          schema: { type: integer, minimum: 1, default: 20 }
+      responses:
+        '200':
+          description: Loyalty transaction history
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  total: { type: integer }
+                  page: { type: integer }
+                  limit: { type: integer }
+                  transactions:
+                    type: array
+                    items: { $ref: '#/components/schemas/LoyaltyTransaction' }
+                  pendingReversals: { type: integer, nullable: true, description: (Reserved) count of reversals queued if eventual consistency is used }
+  /api/v1/customers/{id}/loyalty/accrual:
+    post:
+      summary: Accrue loyalty points manually
+      description: Adds (earns) points to a customer account, typically tied to a sale reference. Requires MANAGER or system service role.
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LoyaltyAccrualRequest' }
+      responses:
+        '201':
+          description: Points accrued
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LoyaltyTransaction' }
+        '400': { description: Invalid request }
+        '404': { description: Customer not found }
+  /api/v1/customers/{id}/loyalty/redemption:
+    post:
+      summary: Redeem loyalty points
+      description: Deducts points from customer account for a benefit at checkout. Ensures balance sufficiency.
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LoyaltyRedemptionRequest' }
+      responses:
+        '201':
+          description: Points redeemed
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LoyaltyTransaction' }
+        '400': { description: Invalid request }
+        '409': { description: Insufficient points }
+        '404': { description: Customer not found }
+  /api/v1/customers/{id}/loyalty/reversal:
+    post:
+      summary: Manually reverse previously earned points
+      description: |
+        Creates a REVERSAL transaction negating a prior EARN when automatic refund linkage is not possible (edge cases).
+        Typically not needed because sale/invoice refund endpoints auto-generate reversals. Restricted to MANAGER/ADMIN.
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [points, referenceId]
+              properties:
+                points: { type: integer, minimum: 1, example: 50 }
+                referenceId: { type: string, description: Original earning reference (saleId or manual accrual id) }
+                reason: { type: string, example: Refund reconciliation }
+      responses:
+        '201': { description: Reversal created, content: { application/json: { schema: { $ref: '#/components/schemas/LoyaltyTransaction' } } } }
+        '400': { description: Invalid request }
+        '404': { description: Customer or reference not found }

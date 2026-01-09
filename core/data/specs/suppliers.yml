@@ -1,0 +1,128 @@
+openapi: 3.0.3
+info:
+  title: Pharmacy POS - Suppliers API
+  version: 1.0.0
+  description: Supplier management endpoints.
+servers:
+  - url: https://api.pharmacy-pos.com
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    Supplier:
+      type: object
+      properties:
+        id: { type: string, example: sup_64f1ab23 }
+        name: { type: string, example: "ACME Pharma" }
+        contactPerson: { type: string, example: "Ms. Orn" }
+        phone: { type: string, example: "021234567" }
+        email: { type: string, example: "sales@acmepharma.com" }
+        address: { type: string, example: "123 Rama IV, Bangkok" }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+paths:
+  /api/v1/suppliers:
+    post:
+      summary: Create supplier
+      security: [ { bearerAuth: [] } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, phone]
+              properties:
+                name: { type: string }
+                contactPerson: { type: string }
+                phone: { type: string }
+                email: { type: string }
+                address: { type: string }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Supplier' }
+    get:
+      summary: List suppliers
+      security: [ { bearerAuth: [] } ]
+      parameters:
+        - in: query
+          name: search
+          schema: { type: string }
+        - in: query
+          name: page
+          schema: { type: integer, default: 1 }
+        - in: query
+          name: limit
+          schema: { type: integer, default: 20 }
+      responses:
+        '200':
+          description: Supplier list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  total: { type: integer }
+                  suppliers:
+                    type: array
+                    items: { $ref: '#/components/schemas/Supplier' }
+  /api/v1/suppliers/{id}:
+    get:
+      summary: Get supplier
+      security: [ { bearerAuth: [] } ]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Supplier' } } } }
+        '404': { description: Not found }
+    put:
+      summary: Update supplier
+      security: [ { bearerAuth: [] } ]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: { type: string }
+                contactPerson: { type: string }
+                phone: { type: string }
+                email: { type: string }
+                address: { type: string }
+      responses:
+        '200': { description: Updated, content: { application/json: { schema: { $ref: '#/components/schemas/Supplier' } } } }
+        '404': { description: Not found }
+    delete:
+      summary: Delete supplier
+      description: Requires MANAGER or ADMIN.
+      security: [ { bearerAuth: [] } ]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message: { type: string, example: Supplier deleted successfully }
+        '404': { description: Not found }

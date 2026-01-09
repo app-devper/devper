@@ -32,41 +32,15 @@ class LoginViewModel(
 
     fun onTriggerEvent(event: LoginEvent) {
         when (event) {
-            is LoginEvent.Login -> {
-                login()
-            }
-
-            is LoginEvent.Register -> {
-                register()
-            }
-
-            is LoginEvent.OnUpdateNameRegister -> {
-                onUpdateNameRegister(event.value)
-            }
-
-            is LoginEvent.OnUpdatePasswordLogin -> {
-                onUpdatePasswordLogin(event.value)
-            }
-
-            is LoginEvent.OnUpdateUsernameLogin -> {
-                onUpdateUsernameLogin(event.value)
-            }
-
-            is LoginEvent.OnRemoveHeadFromQueue -> {
-                removeHeadMessage()
-            }
-
-            is LoginEvent.Error -> {
-                appendToMessageQueue(event.uiComponent)
-            }
-
-            is LoginEvent.OnRetryNetwork -> {
-                onRetryNetwork()
-            }
-
-            is LoginEvent.OnUpdateNetworkState -> {
-                onUpdateNetworkState(event.networkState)
-            }
+            is LoginEvent.Login -> login()
+            is LoginEvent.Register -> register()
+            is LoginEvent.OnUpdateNameRegister -> onUpdateNameRegister(event.value)
+            is LoginEvent.OnUpdatePasswordLogin -> onUpdatePasswordLogin(event.value)
+            is LoginEvent.OnUpdateUsernameLogin -> onUpdateUsernameLogin(event.value)
+            is LoginEvent.OnRemoveHeadFromQueue -> removeHeadMessage()
+            is LoginEvent.Error -> appendToMessageQueue(event.uiComponent)
+            is LoginEvent.OnRetryNetwork -> onRetryNetwork()
+            is LoginEvent.OnUpdateNetworkState -> onUpdateNetworkState(event.networkState)
         }
     }
 
@@ -76,12 +50,10 @@ class LoginViewModel(
 
     private fun checkToken() {
         viewModelScope.launch {
-            _uiState.update {
-                it.copy(progressBarState = ProgressBarState.FullScreenLoading)
-            }
+            _uiState.update { it.copy(progressBarState = ProgressBarState.FullScreenLoading) }
             val result = keepAliveUseCase(Unit)
             result.fold(
-                onSuccess = { login ->
+                onSuccess = {
                     _uiState.update {
                         it.copy(
                             navigateToMain = true,
@@ -89,10 +61,8 @@ class LoginViewModel(
                         )
                     }
                 },
-                onFailure = { error ->
-                    _uiState.update {
-                        it.copy(progressBarState = ProgressBarState.Idle)
-                    }
+                onFailure = {
+                    _uiState.update { it.copy(progressBarState = ProgressBarState.Idle) }
                 },
             )
         }
@@ -100,20 +70,16 @@ class LoginViewModel(
 
     private fun login() {
         viewModelScope.launch {
-            _uiState.update {
-                it.copy(progressBarState = ProgressBarState.FullScreenLoading)
-            }
-
-            // Capture current state values safely within update block
-            val currentState = _uiState.value
-            val param =
-                LoginParam(
-                    username = currentState.usernameLogin,
-                    password = currentState.passwordLogin,
+            var param: LoginParam? = null
+            _uiState.update { state ->
+                param = LoginParam(
+                    username = state.usernameLogin,
+                    password = state.passwordLogin,
                     system = "POS",
                 )
-
-            val result = loginUseCase(param)
+                state.copy(progressBarState = ProgressBarState.FullScreenLoading)
+            }
+            val result = loginUseCase(param!!)
             result.fold(
                 onSuccess = {
                     _uiState.update {
@@ -127,16 +93,13 @@ class LoginViewModel(
                     val appError = ErrorMapper.toAppError(error)
                     val errorDialog = UIComponent.Dialog("Error", appError.getDesc())
                     appendToMessageQueue(errorDialog)
-                    _uiState.update {
-                        it.copy(progressBarState = ProgressBarState.Idle)
-                    }
+                    _uiState.update { it.copy(progressBarState = ProgressBarState.Idle) }
                 },
             )
         }
     }
 
-    private fun register() {
-    }
+    private fun register() {}
 
     private fun onUpdateNameRegister(value: String) {
         _uiState.update { it.copy(nameRegister = value) }
@@ -151,15 +114,9 @@ class LoginViewModel(
     }
 
     private fun appendToMessageQueue(uiComponent: UIComponent) {
-        if (uiComponent is UIComponent.None) {
-            return
-        }
-
+        if (uiComponent is UIComponent.None) return
         _uiState.update { currentState ->
-            val newQueueItems =
-                currentState.errorQueue.items.toMutableList().apply {
-                    add(uiComponent)
-                }
+            val newQueueItems = currentState.errorQueue.items.toMutableList().apply { add(uiComponent) }
             val newQueue = Queue(newQueueItems)
             currentState.copy(
                 errorQueue = newQueue,
@@ -176,18 +133,14 @@ class LoginViewModel(
                     currentQueueItems.removeFirst()
                     val newQueue = Queue(currentQueueItems)
                     currentState.copy(errorQueue = newQueue)
-                } else {
-                    currentState
-                }
+                } else currentState
             } catch (e: Exception) {
-                // Queue is empty, return current state unchanged
                 currentState
             }
         }
     }
 
-    private fun onRetryNetwork() {
-    }
+    private fun onRetryNetwork() {}
 
     private fun onUpdateNetworkState(networkState: NetworkState) {
         _uiState.update { it.copy(networkState = networkState) }

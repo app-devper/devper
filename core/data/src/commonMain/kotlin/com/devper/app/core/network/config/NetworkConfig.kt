@@ -1,7 +1,9 @@
 package com.devper.app.core.network.config
 
+import io.ktor.util.StringValues
+
 interface NetworkConfig {
-    fun getHeaders(): Map<String, Any>
+    fun getHeaders(): StringValues
 
     fun getBaseUrl(): String
 

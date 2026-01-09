@@ -10,9 +10,9 @@ data class ProductResponse(
     @SerialName("name")
     val name: String,
     @SerialName("nameEn")
-    val nameEn: String,
+    val nameEn: String?,
     @SerialName("description")
-    val description: String,
+    val description: String?,
     @SerialName("status")
     val status: String,
     @SerialName("createdDate")

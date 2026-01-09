@@ -1,15 +1,17 @@
 package com.devper.app.config
+
 import com.devper.app.core.domain.provider.SessionProvider
 import com.devper.app.core.network.config.NetworkConfig
+import io.ktor.util.StringValues
 import isDebug
 
 class AppNetworkConfig(
     private val session: SessionProvider,
 ) : NetworkConfig {
-    override fun getHeaders(): Map<String, Any> =
-        HashMap<String, Any>().apply {
+    override fun getHeaders(): StringValues =
+        StringValues.build {
             if (session.getAccessToken() != null) {
-                put("Authorization", "Bearer ${session.getAccessToken()}")
+                append("Authorization", "Bearer ${session.getAccessToken()}")
             }
         }
 

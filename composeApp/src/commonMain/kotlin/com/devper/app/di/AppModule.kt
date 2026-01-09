@@ -8,6 +8,7 @@ import com.devper.app.config.AppHost
 import com.devper.app.config.AppNetworkConfig
 import com.devper.app.core.common.thread.Dispatcher
 import com.devper.app.core.data.di.dataModule
+import com.devper.app.core.data.remote.BaseNetwork
 import com.devper.app.core.domain.di.domainModule
 import com.devper.app.core.domain.provider.HostProvider
 import com.devper.app.core.network.config.NetworkConfig
@@ -42,5 +43,6 @@ val appModule =
 
         singleOf(::AppNetworkConfig) { bind<NetworkConfig>() }
 
-        singleOf(::AppHost) { bind<HostProvider>() }
+        // Provide AppHost with all registered BaseNetwork instances
+        single<HostProvider> { AppHost(getAll<BaseNetwork>()) }
     }

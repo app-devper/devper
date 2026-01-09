@@ -5,6 +5,8 @@ import com.devper.app.core.design.state.NetworkState
 import com.devper.app.core.design.state.UIComponent
 
 sealed class ProductEvent {
+    data object LoadProducts : ProductEvent()
+
     data object GetNextPage : ProductEvent()
 
     data class OnUpdateSelectedCategory(

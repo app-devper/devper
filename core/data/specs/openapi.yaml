@@ -1,0 +1,137 @@
+openapi: 3.0.3
+info:
+  title: Pharmacy POS - Aggregated API
+  version: 1.0.0
+  description: |
+    Aggregated OpenAPI specification that composes all module specs via $ref.
+    Source module files are kept modular under specs/*.yml for maintainability.
+    To bundle into a single resolved document, use a tool like:
+      npx @redocly/cli bundle specs/openapi.yaml -o dist/openapi-bundled.yaml
+servers:
+  - url: https://api.pharmacy-pos.com
+security:
+  - bearerAuth: []
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    # Representative shared schemas referencing module definitions
+    Product:
+      $ref: './products.yml#/components/schemas/Product'
+    Promotion:
+      $ref: './products.yml#/components/schemas/Promotion'
+    SaleTransaction:
+      $ref: './sales-billing.yml#/components/schemas/SaleTransaction'
+    Invoice:
+      $ref: './sales-billing.yml#/components/schemas/Invoice'
+    StockMovement:
+      $ref: './inventory-reports.yml#/components/schemas/StockMovement'
+    Attribute:
+      $ref: './attributes.yml#/components/schemas/Attribute'
+    Supplier:
+      $ref: './suppliers.yml#/components/schemas/Supplier'
+    PurchaseOrder:
+      $ref: './purchase-orders.yml#/components/schemas/PurchaseOrder'
+    User:
+      $ref: './users.yml#/components/schemas/User'
+paths:
+  # Users & Auth
+  /auth/login:
+    $ref: './users.yml#/paths/~1auth~1login'
+  /auth/refresh:
+    $ref: './users.yml#/paths/~1auth~1refresh'
+  /auth/logout:
+    $ref: './users.yml#/paths/~1auth~1logout'
+  /api/v1/users/register:
+    $ref: './users.yml#/paths/~1api~1v1~1users~1register'
+  /api/v1/users/login:
+    $ref: './users.yml#/paths/~1api~1v1~1users~1login'
+  /api/v1/users/me:
+    $ref: './users.yml#/paths/~1api~1v1~1users~1me'
+  /api/v1/users/list:
+    $ref: './users.yml#/paths/~1api~1v1~1users~1list'
+  /api/v1/users/{id}:
+    $ref: './users.yml#/paths/~1api~1v1~1users~1{id}'
+  /api/v1/users/{id}/password:
+    $ref: './users.yml#/paths/~1api~1v1~1users~1{id}~1password'
+
+  # Products & Promotions
+  /api/v1/products:
+    $ref: './products.yml#/paths/~1api~1v1~1products'
+  /api/v1/products/{id}:
+    $ref: './products.yml#/paths/~1api~1v1~1products~1{id}'
+  /api/v1/products/{id}/label:
+    $ref: './products.yml#/paths/~1api~1v1~1products~1{id}~1label'
+  /api/v1/products/{id}/stock:
+    $ref: './products.yml#/paths/~1api~1v1~1products~1{id}~1stock'
+  /api/v1/products/{id}/promotions:
+    $ref: './products.yml#/paths/~1api~1v1~1products~1{id}~1promotions'
+  /api/v1/promotions:
+    $ref: './promotions-alert.yml#/paths/~1api~1v1~1promotions'
+  /api/v1/promotions/{id}:
+    $ref: './promotions-alert.yml#/paths/~1api~1v1~1promotions~1{id}'
+  /api/v1/expiry-alerts:
+    $ref: './promotions-alert.yml#/paths/~1api~1v1~1expiry-alerts'
+
+  # Sales & Billing
+  /api/v1/sales:
+    $ref: './sales-billing.yml#/paths/~1api~1v1~1sales'
+  /api/v1/sales/client-pricing:
+    $ref: './sales-billing.yml#/paths/~1api~1v1~1sales~1client-pricing'
+  /api/v1/refunds:
+    $ref: './sales-billing.yml#/paths/~1api~1v1~1refunds'
+  /api/v1/refunds/{id}:
+    $ref: './sales-billing.yml#/paths/~1api~1v1~1refunds~1{id}'
+  /api/v1/invoices:
+    $ref: './sales-billing.yml#/paths/~1api~1v1~1invoices'
+  /api/v1/invoices/{id}:
+    $ref: './sales-billing.yml#/paths/~1api~1v1~1invoices~1{id}'
+
+  # Inventory & Reports
+  /api/v1/stock-movements:
+    $ref: './inventory-reports.yml#/paths/~1api~1v1~1stock-movements'
+  /api/v1/stock-levels:
+    $ref: './inventory-reports.yml#/paths/~1api~1v1~1stock-levels'
+  /api/v1/reports/sales:
+    $ref: './inventory-reports.yml#/paths/~1api~1v1~1reports~1sales'
+  /api/v1/reports/profit:
+    $ref: './inventory-reports.yml#/paths/~1api~1v1~1reports~1profit'
+  /api/v1/regulatory-logs:
+    $ref: './regulatory-logs.yml#/paths/~1api~1v1~1regulatory-logs'
+
+  # Attributes
+  /api/v1/attributes:
+    $ref: './attributes.yml#/paths/~1api~1v1~1attributes'
+  /api/v1/attributes/{id}:
+    $ref: './attributes.yml#/paths/~1api~1v1~1attributes~1{id}'
+
+  # Suppliers & Purchase Orders
+  /api/v1/suppliers:
+    $ref: './suppliers.yml#/paths/~1api~1v1~1suppliers'
+  /api/v1/suppliers/{id}:
+    $ref: './suppliers.yml#/paths/~1api~1v1~1suppliers~1{id}'
+  /api/v1/purchase-orders:
+    $ref: './purchase-orders.yml#/paths/~1api~1v1~1purchase-orders'
+  /api/v1/purchase-orders/{id}:
+    $ref: './purchase-orders.yml#/paths/~1api~1v1~1purchase-orders~1{id}'
+  /api/v1/purchase-orders/{id}/status:
+    $ref: './purchase-orders.yml#/paths/~1api~1v1~1purchase-orders~1{id}~1status'
+
+  # Customers
+  /api/v1/customers:
+    $ref: './customers.yml#/paths/~1api~1v1~1customers'
+  /api/v1/customers/{id}:
+    $ref: './customers.yml#/paths/~1api~1v1~1customers~1{id}'
+  /api/v1/customers/{id}/loyalty:
+    $ref: './customers.yml#/paths/~1api~1v1~1customers~1{id}~1loyalty'
+  /api/v1/customers/{id}/loyalty/accrual:
+    $ref: './customers.yml#/paths/~1api~1v1~1customers~1{id}~1loyalty~1accrual'
+  /api/v1/customers/{id}/loyalty/redemption:
+    $ref: './customers.yml#/paths/~1api~1v1~1customers~1{id}~1loyalty~1redemption'
+
+  # Health
+  /health:
+    $ref: './health.yml#/paths/~1health'

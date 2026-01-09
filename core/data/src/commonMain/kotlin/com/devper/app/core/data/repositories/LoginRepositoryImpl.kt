@@ -4,7 +4,7 @@ import com.devper.app.core.data.mapper.toHttpException
 import com.devper.app.core.data.mapper.toLogin
 import com.devper.app.core.data.mapper.toLoginRequest
 import com.devper.app.core.data.mapper.toSystem
-import com.devper.app.core.data.remote.KtorUmNetwork
+import com.devper.app.core.data.remote.KtorUserNetwork
 import com.devper.app.core.domain.model.login.Login
 import com.devper.app.core.domain.model.login.LoginParam
 import com.devper.app.core.domain.model.login.System
@@ -13,12 +13,12 @@ import com.devper.app.core.network.exception.NetworkException
 import com.russhwolf.settings.Settings
 
 class LoginRepositoryImpl(
-    private val umNetwork: KtorUmNetwork,
+    private val userNetwork: KtorUserNetwork,
     private val settings: Settings,
 ) : LoginRepository {
     override suspend fun login(param: LoginParam): Login {
         try {
-            umNetwork.login(param.toLoginRequest()).let {
+            userNetwork.login(param.toLoginRequest()).let {
                 return it.toLogin()
             }
         } catch (e: NetworkException) {
@@ -28,7 +28,7 @@ class LoginRepositoryImpl(
 
     override suspend fun keepAlive(): Login {
         try {
-            umNetwork.keepAlive().let {
+            userNetwork.keepAlive().let {
                 return it.toLogin()
             }
         } catch (e: NetworkException) {
@@ -38,7 +38,7 @@ class LoginRepositoryImpl(
 
     override suspend fun getSystem(): System {
         try {
-            umNetwork.getSystem().let {
+            userNetwork.getSystem().let {
                 return it.toSystem()
             }
         } catch (e: NetworkException) {
@@ -48,7 +48,7 @@ class LoginRepositoryImpl(
 
     override suspend fun logout() {
         try {
-            umNetwork.logout()
+            userNetwork.logout()
         } catch (e: NetworkException) {
             throw e.toHttpException()
         }

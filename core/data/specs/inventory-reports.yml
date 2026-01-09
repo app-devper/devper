@@ -1,0 +1,292 @@
+openapi: 3.0.3
+info:
+  title: Pharmacy POS - Inventory & Reports API
+  description: API specification for inventory management and reporting in the Pharmacy POS system.
+  version: 1.0.0
+servers:
+  - url: https://api.pharmacy-pos.com
+
+security:
+  - bearerAuth: []
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    StockMovement:
+      type: object
+      properties:
+        id:
+          type: string
+          example: stock_123456
+        productId:
+          type: string
+          example: p_123456
+        productName:
+          type: string
+          example: Paracetamol 500mg
+        type:
+          type: string
+          enum: [PURCHASE, SALE, RETURN, ADJUSTMENT]
+          example: PURCHASE
+        quantity:
+          type: integer
+          example: 100
+        unitCost:
+          type: number
+          format: float
+          example: 30.0
+        totalCost:
+          type: number
+          format: float
+          example: 3000.0
+        referenceId:
+          type: string
+          example: po_64f1ab23
+        createdAt:
+          type: string
+          format: date-time
+
+    StockLevel:
+      type: object
+      properties:
+        productId:
+          type: string
+          example: p_123456
+        productName:
+          type: string
+          example: Amoxicillin 250mg
+        currentStock:
+          type: integer
+          example: 150
+        reorderLevel:
+          type: integer
+          example: 50
+        unit:
+          type: string
+          example: Box
+
+    SalesReport:
+      type: object
+      properties:
+        date:
+          type: string
+          format: date
+          example: 2025-09-18
+        totalSales:
+          type: number
+          format: float
+          example: 12500.50
+        totalTransactions:
+          type: integer
+          example: 87
+        totalItemsSold:
+          type: integer
+          example: 230
+        totalDiscount:
+          type: number
+          format: float
+          example: 1050.0
+        totalTax:
+          type: number
+          format: float
+          example: 875.0
+        netRevenue:
+          type: number
+          format: float
+          example: 11550.50
+
+    ProfitReport:
+      type: object
+      properties:
+        date:
+          type: string
+          format: date
+          example: 2025-09-18
+        totalRevenue:
+          type: number
+          format: float
+          example: 12500.50
+        totalCost:
+          type: number
+          format: float
+          example: 9000.0
+        grossProfit:
+          type: number
+          format: float
+          example: 3500.5
+        marginPercent:
+          type: number
+          format: float
+          example: 28.0
+
+paths:
+  /api/v1/inventory/stock-movements:
+    post:
+      summary: Record stock movement
+      description: Add stock movement (purchase, return, adjustment).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [productId, type, quantity]
+              properties:
+                productId:
+                  type: string
+                type:
+                  type: string
+                  enum: [PURCHASE, SALE, RETURN, ADJUSTMENT]
+                quantity:
+                  type: integer
+                unitCost:
+                  type: number
+                  format: float
+                referenceId:
+                  type: string
+      responses:
+        '201':
+          description: Stock movement recorded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StockMovement'
+
+    get:
+      summary: List stock movements
+      parameters:
+        - in: query
+          name: productId
+          schema:
+            type: string
+        - in: query
+          name: type
+          schema:
+            type: string
+            enum: [PURCHASE, SALE, RETURN, ADJUSTMENT]
+        - in: query
+          name: referenceId
+          schema:
+            type: string
+        - in: query
+          name: startDate
+          schema:
+            type: string
+            format: date
+        - in: query
+          name: endDate
+          schema:
+            type: string
+            format: date
+        - in: query
+          name: page
+          schema:
+            type: integer
+            default: 1
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            default: 20
+      responses:
+        '200':
+          description: List of stock movements
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  total:
+                    type: integer
+                  movements:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/StockMovement'
+
+  /api/v1/inventory/stock-levels:
+    get:
+      summary: Get stock levels
+      description: Get current stock levels of all products.
+      parameters:
+        - in: query
+          name: belowReorder
+          schema:
+            type: boolean
+            default: false
+      responses:
+        '200':
+          description: Stock levels
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  products:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/StockLevel'
+
+  /api/v1/reports/sales:
+    get:
+      summary: Get sales report
+      parameters:
+        - in: query
+          name: startDate
+          schema:
+            type: string
+            format: date
+        - in: query
+          name: endDate
+          schema:
+            type: string
+            format: date
+        - in: query
+          name: groupBy
+          schema:
+            type: string
+            enum: [DAY, MONTH, YEAR]
+            default: DAY
+      responses:
+        '200':
+          description: Sales report
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SalesReport'
+
+  /api/v1/reports/profit:
+    get:
+      summary: Get profit report
+      parameters:
+        - in: query
+          name: startDate
+          schema:
+            type: string
+            format: date
+        - in: query
+          name: endDate
+          schema:
+            type: string
+            format: date
+        - in: query
+          name: groupBy
+          schema:
+            type: string
+            enum: [DAY, MONTH, YEAR]
+            default: DAY
+      responses:
+        '200':
+          description: Profit report
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ProfitReport'

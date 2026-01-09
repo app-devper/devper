@@ -1,0 +1,200 @@
+openapi: 3.0.3
+info:
+  title: Pharmacy POS API
+  version: 1.0.0
+  description: API specification for Pharmacy POS system (Attributes module + Auth)
+
+servers:
+  - url: https://api.pharmacy-pos.com
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    Attribute:
+      type: object
+      properties:
+        id:
+          type: string
+          example: attr_64f1ab23
+        value:
+          type: string
+          example: "12345"
+        attributeName:
+          type: string
+          example: "VATRATE"
+        role:
+          type: string
+          enum: [CASHIER, PHARMACIST, MANAGER, ADMIN]
+          description: "Optional. If not set, available to all roles."
+          example: "PHARMACIST"
+        system:
+          type: string
+          example: "HospitalSystemA"
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    AttributeRequest:
+      type: object
+      required: [value, attributeName]
+      properties:
+        value:
+          type: string
+          example: "12345"
+        attributeName:
+          type: string
+          example: "VATRATE"
+        role:
+          type: string
+          enum: [CASHIER, PHARMACIST, MANAGER, ADMIN]
+          description: "Optional. If not set, available to all roles."
+        system:
+          type: string
+          example: "HospitalSystemA"
+
+paths:
+  /api/v1/attributes:
+    get:
+      summary: List all attributes
+      description: Get a paginated list of attributes with optional filters
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: query
+          name: page
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+          description: Page number for pagination (starts at 1)
+        - in: query
+          name: pageSize
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+          description: Number of items per page
+        - in: query
+          name: attributeName
+          schema:
+            type: string
+          description: Filter by attribute name (exact match or prefix supported client-side)
+        - in: query
+          name: system
+          schema:
+            type: string
+          description: Filter by system
+        - in: query
+          name: role
+          schema:
+            type: string
+            enum: [CASHIER, PHARMACIST, MANAGER, ADMIN]
+          description: Filter by role (optional, if not provided return all)
+      responses:
+        '200':
+          description: A paginated list of attributes
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  total:
+                    type: integer
+                  page:
+                    type: integer
+                  pageSize:
+                    type: integer
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Attribute'
+
+    post:
+      summary: Create a new attribute
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AttributeRequest'
+      responses:
+        '201':
+          description: Attribute created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Attribute'
+
+  /api/v1/attributes/{id}:
+    get:
+      summary: Get attribute by ID
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Attribute details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Attribute'
+        '404':
+          description: Attribute not found
+
+    put:
+      summary: Update attribute by ID
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AttributeRequest'
+      responses:
+        '200':
+          description: Attribute updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Attribute'
+        '404':
+          description: Attribute not found
+
+    delete:
+      summary: Delete attribute by ID
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        '204':
+          description: Attribute deleted
+        '404':
+          description: Attribute not found

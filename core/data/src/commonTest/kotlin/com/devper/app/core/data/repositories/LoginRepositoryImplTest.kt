@@ -1,6 +1,6 @@
 package com.devper.app.core.data.repositories
 
-import com.devper.app.core.data.remote.KtorUmNetwork
+import com.devper.app.core.data.remote.KtorUserNetwork
 import com.devper.app.core.data.settings.MockSettings
 import com.devper.app.core.domain.model.login.Login
 import com.devper.app.core.domain.model.login.LoginParam
@@ -21,7 +21,7 @@ import kotlin.test.assertTrue
 class LoginRepositoryImplTest {
 
     private lateinit var mockHttpModule: MockHttpModule
-    private lateinit var umNetwork: KtorUmNetwork
+    private lateinit var userNetwork: KtorUserNetwork
     private lateinit var mockSettings: MockSettings
     private lateinit var loginRepository: LoginRepositoryImpl
 
@@ -33,9 +33,9 @@ class LoginRepositoryImplTest {
         // Setup default mock responses
         setupMockResponses()
 
-        umNetwork = KtorUmNetwork(httpModule = mockHttpModule)
+        userNetwork = KtorUserNetwork(httpModule = mockHttpModule)
         mockSettings = MockSettings()
-        loginRepository = LoginRepositoryImpl(umNetwork, mockSettings)
+        loginRepository = LoginRepositoryImpl(userNetwork, mockSettings)
     }
 
     @AfterTest

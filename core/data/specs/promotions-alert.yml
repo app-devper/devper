@@ -1,0 +1,260 @@
+openapi: 3.0.3
+info:
+  title: Pharmacy POS - Promotions & Expiry Alerts API
+  description: API specification for managing promotions and expiry alerts in the Pharmacy POS system.
+  version: 1.0.0
+servers:
+  - url: https://api.pharmacy-pos.com
+
+security:
+  - bearerAuth: []
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    # Reuse Promotion schema defined in products.yml to avoid duplication
+    # Note: Requires tooling that supports multi-file $ref resolution.
+    # If bundling fails, consider consolidating specs.
+    ExpiryAlert:
+      type: object
+      properties:
+        id:
+          type: string
+          example: exp_123456
+        productId:
+          type: string
+          example: p_123456
+        productName:
+          type: string
+          example: Amoxicillin 250mg
+        lotNumber:
+          type: string
+          example: LOT20250918
+        expiryDate:
+          type: string
+          format: date
+          example: 2025-10-15
+        daysRemaining:
+          type: integer
+          example: 27
+        status:
+          type: string
+          enum: [WARNING, EXPIRED]
+          example: WARNING
+        createdAt:
+          type: string
+          format: date-time
+
+paths:
+  /api/v1/promotions:
+    post:
+      summary: Create new promotion
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, type, startDate, endDate]
+              properties:
+                name:
+                  type: string
+                description:
+                  type: string
+                type:
+                  type: string
+                  enum: [DISCOUNT, BUY_X_GET_Y, FIXED_PRICE]
+                discountPercent:
+                  type: number
+                  format: float
+                buyQuantity:
+                  type: integer
+                getQuantity:
+                  type: integer
+                applicableProducts:
+                  type: array
+                  items:
+                    type: string
+                startDate:
+                  type: string
+                  format: date
+                endDate:
+                  type: string
+                  format: date
+      responses:
+        '201':
+          description: Promotion created
+          content:
+            application/json:
+              schema:
+                $ref: './products.yml#/components/schemas/Promotion'
+
+    get:
+      summary: List promotions
+      parameters:
+        - in: query
+          name: isActive
+          schema:
+            type: boolean
+        - in: query
+          name: type
+          schema:
+            type: string
+            enum: [DISCOUNT, BUY_X_GET_Y, FIXED_PRICE]
+      responses:
+        '200':
+          description: List of promotions
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  total:
+                    type: integer
+                  promotions:
+                    type: array
+                    items:
+                      $ref: './products.yml#/components/schemas/Promotion'
+
+  /api/v1/promotions/{id}:
+    get:
+      summary: Get promotion details
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Promotion detail
+          content:
+            application/json:
+              schema:
+                $ref: './products.yml#/components/schemas/Promotion'
+
+    put:
+      summary: Update promotion
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                description:
+                  type: string
+                type:
+                  type: string
+                  enum: [DISCOUNT, BUY_X_GET_Y, FIXED_PRICE]
+                discountPercent:
+                  type: number
+                  format: float
+                buyQuantity:
+                  type: integer
+                getQuantity:
+                  type: integer
+                applicableProducts:
+                  type: array
+                  items:
+                    type: string
+                startDate:
+                  type: string
+                  format: date
+                endDate:
+                  type: string
+                  format: date
+                isActive:
+                  type: boolean
+      responses:
+        '200':
+          description: Updated promotion
+          content:
+            application/json:
+              schema:
+                $ref: './products.yml#/components/schemas/Promotion'
+
+    delete:
+      summary: Delete promotion
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Promotion deleted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: Promotion deleted successfully
+
+  /api/v1/expiry-alerts:
+    get:
+      summary: List expiry alerts
+      description: Retrieve products that are near expiry or already expired.
+      parameters:
+        - in: query
+          name: status
+          schema:
+            type: string
+            enum: [WARNING, EXPIRED]
+        - in: query
+          name: daysThreshold
+          schema:
+            type: integer
+          description: Show alerts within X days before expiry
+      responses:
+        '200':
+          description: List of expiry alerts
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  total:
+                    type: integer
+                  alerts:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ExpiryAlert'
+
+  /expiry-alerts/{id}/resolve:
+    patch:
+      summary: Resolve expiry alert
+      description: Mark an expiry alert as resolved (e.g., product removed or handled).
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Expiry alert resolved
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: Expiry alert resolved successfully

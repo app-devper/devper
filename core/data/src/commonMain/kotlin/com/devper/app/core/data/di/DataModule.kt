@@ -1,7 +1,17 @@
 package com.devper.app.core.data.di
 
-import com.devper.app.core.data.remote.KtorPosNetwork
-import com.devper.app.core.data.remote.KtorUmNetwork
+import com.devper.app.core.data.remote.KtorAttributeNetwork
+import com.devper.app.core.data.remote.KtorCustomerNetwork
+import com.devper.app.core.data.remote.KtorPromotionNetwork
+import com.devper.app.core.data.remote.KtorPurchaseOrderNetwork
+import com.devper.app.core.data.remote.KtorInventoryNetwork
+import com.devper.app.core.data.remote.KtorSupplierNetwork
+import com.devper.app.core.data.remote.KtorHealthNetwork
+import com.devper.app.core.data.remote.KtorRegulatoryLogNetwork
+import com.devper.app.core.data.remote.KtorSalesBillingNetwork
+import com.devper.app.core.data.remote.KtorUserNetwork
+import com.devper.app.core.data.remote.KtorProductNetwork
+import com.devper.app.core.data.remote.BaseNetwork
 import com.devper.app.core.data.repositories.LoginRepositoryImpl
 import com.devper.app.core.data.repositories.ProductRepositoryImpl
 import com.devper.app.core.data.repositories.UserRepositoryImpl
@@ -17,18 +27,27 @@ import org.koin.dsl.module
 
 val dataModule =
     module {
-        // Login Repository
+        // Repositories
         singleOf(::LoginRepositoryImpl) { bind<LoginRepository>() }
-        // Product Repository
         singleOf(::ProductRepositoryImpl) { bind<ProductRepository>() }
-        // User Repository
         singleOf(::UserRepositoryImpl) { bind<UserRepository>() }
+
         // Session Provider
         singleOf(::AppSession) { bind<SessionProvider>() }
+
         // Settings
         singleOf(::Settings)
 
-        // Network
-        singleOf(::KtorPosNetwork)
-        singleOf(::KtorUmNetwork)
+        // Spec-based networks (each also bound as BaseNetwork for host updates)
+        singleOf(::KtorAttributeNetwork) { bind<BaseNetwork>() }
+        singleOf(::KtorCustomerNetwork) { bind<BaseNetwork>() }
+        singleOf(::KtorPromotionNetwork) { bind<BaseNetwork>() }
+        singleOf(::KtorPurchaseOrderNetwork) { bind<BaseNetwork>() }
+        singleOf(::KtorInventoryNetwork) { bind<BaseNetwork>() }
+        singleOf(::KtorSupplierNetwork) { bind<BaseNetwork>() }
+        singleOf(::KtorHealthNetwork) { bind<BaseNetwork>() }
+        singleOf(::KtorRegulatoryLogNetwork) { bind<BaseNetwork>() }
+        singleOf(::KtorSalesBillingNetwork) { bind<BaseNetwork>() }
+        singleOf(::KtorUserNetwork) { bind<BaseNetwork>() }
+        singleOf(::KtorProductNetwork) { bind<BaseNetwork>() }
     }

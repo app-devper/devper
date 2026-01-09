@@ -1,0 +1,391 @@
+openapi: 3.0.3
+info:
+  title: Pharmacy POS - Sales & Billing API
+  description: API specification for managing sales transactions, invoices, and billing in the Pharmacy POS system.
+  version: 1.0.0
+servers:
+  - url: https://api.pharmacy-pos.com
+
+security:
+  - bearerAuth: []
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    Money:
+      type: number
+      format: float
+      description: Monetary amount in THB (2 decimal precision)
+      example: 99.50
+    SaleItem:
+      type: object
+      required: [productId, productName, quantity, unitPrice, lineTotal]
+      properties:
+        productId: { type: string, example: p_123456 }
+        productName: { type: string, example: Paracetamol 500mg }
+        quantity: { type: integer, minimum: 1, example: 2 }
+        unitPrice: { $ref: '#/components/schemas/Money' }
+        discountAmount: { $ref: '#/components/schemas/Money', description: Total discount applied to this line (from promotions or manual), example: 5.00 }
+        promotionsApplied:
+          type: array
+          description: Promotion IDs applied to this line
+          items: { type: string, example: promo_123456 }
+        lineTotal: { $ref: '#/components/schemas/Money', description: Final total for this line after discount (quantity * unitPrice - discountAmount) }
+    Payment:
+      type: object
+      properties:
+        method: { type: string, enum: [CASH, CREDIT_CARD, E_WALLET, QR_SCAN], example: QR_SCAN }
+        amountPaid: { $ref: '#/components/schemas/Money' }
+        changeDue: { $ref: '#/components/schemas/Money', example: 2.63 }
+    SaleTransaction:
+      type: object
+      required: [id, items, subtotal, discountTotal, taxAmount, grandTotal, payment, status, createdAt, cashierId]
+      properties:
+        id: { type: string, example: sale_123456 }
+        pricingMode: { type: string, enum: [SERVER, CLIENT], example: CLIENT }
+        status: { type: string, enum: [ACTIVE, CANCELLED, REFUNDED], example: ACTIVE }
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/SaleItem' }
+        subtotal: { $ref: '#/components/schemas/Money' }
+        discountTotal: { $ref: '#/components/schemas/Money' }
+        taxRate: { type: number, format: float, example: 0.07 }
+        taxAmount: { $ref: '#/components/schemas/Money', example: 6.37 }
+        grandTotal: { $ref: '#/components/schemas/Money' }
+        promotionsApplied:
+          type: array
+          items: { type: string, example: promo_123456 }
+        payment: { $ref: '#/components/schemas/Payment' }
+        customerId: { type: string, nullable: true }
+        cashierId: { type: string, example: user_7890 }
+        cashierName: { type: string, example: Jane Cashier }
+        createdAt: { type: string, format: date-time }
+    Refund:
+      type: object
+      properties:
+        id: { type: string, example: ref_123456 }
+        saleId: { type: string, example: sale_123456 }
+        amount: { $ref: '#/components/schemas/Money' }
+        reason: { type: string, example: Customer returned product due to damage }
+        createdAt: { type: string, format: date-time }
+        loyaltyPointsReversed:
+          type: integer
+          nullable: true
+          description: Points reversed (if original sale generated loyalty points and they had not been redeemed yet).
+        loyaltyReversalTransactionId:
+          type: string
+          nullable: true
+          description: ID of the loyalty transaction created to negate original earned points.
+    Error:
+      type: object
+      properties:
+        error: { type: string, example: invalid request }
+    Invoice:
+      type: object
+      properties:
+        id: { type: string, example: inv_123456 }
+        saleId: { type: string, example: sale_123456 }
+        invoiceNumber: { type: string, example: INV-20250918-0001 }
+        customerName: { type: string, example: John Doe }
+        customerPhone: { type: string, example: "+66891234567" }
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/SaleItem' }
+        totalAmount: { type: number, format: float, example: 97.37 }
+        paymentStatus: { type: string, enum: [PAID, REFUNDED], example: PAID }
+        createdAt: { type: string, format: date-time }
+        refundedAt: { type: string, format: date-time, nullable: true }
+        refundId: { type: string, nullable: true }
+        refundAmount: { $ref: '#/components/schemas/Money', nullable: true }
+
+paths:
+  /api/v1/sales:
+    post:
+      summary: Create new sale transaction
+      description: Process a new sale, apply promotions, and calculate totals.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [items, payment]
+              properties:
+                items:
+                  type: array
+                  items:
+                    type: object
+                    required: [productId, quantity]
+                    properties:
+                      productId: { type: string }
+                      quantity: { type: integer }
+                payment:
+                  type: object
+                  required: [method, amountPaid]
+                  properties:
+                    method: { type: string, enum: [CASH, CREDIT_CARD, E_WALLET, QR_SCAN] }
+                    amountPaid: { $ref: '#/components/schemas/Money' }
+                customerId: { type: string, nullable: true }
+      responses:
+        '201': { description: Sale transaction created, content: { application/json: { schema: { $ref: '#/components/schemas/SaleTransaction' } } } }
+        '400': { description: Bad request }
+        '403': { description: Forbidden }
+        '500': { description: Server error }
+  /api/v1/sales/client-pricing:
+    post:
+      summary: Create sale (client-priced)
+      description: Front-end already applied promotions, discounts, and VAT. Server validates arithmetic and records transaction.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [items, subtotal, discountTotal, taxRate, taxAmount, grandTotal, payment]
+              properties:
+                items:
+                  type: array
+                  items: { $ref: '#/components/schemas/SaleItem' }
+                subtotal: { $ref: '#/components/schemas/Money' }
+                discountTotal: { $ref: '#/components/schemas/Money' }
+                taxRate: { type: number, format: float, example: 0.07 }
+                taxAmount: { $ref: '#/components/schemas/Money' }
+                grandTotal: { $ref: '#/components/schemas/Money' }
+                payment: { $ref: '#/components/schemas/Payment' }
+                customerId: { type: string, nullable: true }
+      responses:
+        '201': { description: Sale transaction created (client pricing), content: { application/json: { schema: { $ref: '#/components/schemas/SaleTransaction' } } } }
+        '400': { description: Validation mismatch (arithmetic / totals) }
+        '403': { description: Forbidden }
+        '500': { description: Server error }
+    get:
+      summary: List sales
+      parameters:
+        - in: query
+          name: date
+          schema: { type: string, format: date }
+        - in: query
+          name: dateTo
+          schema: { type: string, format: date }
+        - in: query
+          name: cashierId
+          schema: { type: string }
+        - in: query
+          name: paymentMethod
+          schema: { type: string, enum: [CASH, CREDIT_CARD, E_WALLET, QR_SCAN] }
+        - in: query
+          name: status
+          schema: { type: string, enum: [ACTIVE, CANCELLED, REFUNDED] }
+        - in: query
+          name: page
+          schema: { type: integer, default: 1 }
+        - in: query
+          name: limit
+          schema: { type: integer, default: 20 }
+      responses:
+        '200':
+          description: List of sales
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  total: { type: integer }
+                  sales:
+                    type: array
+                    items: { $ref: '#/components/schemas/SaleTransaction' }
+        '400': { description: Bad request }
+  /api/v1/sales/{id}:
+    get:
+      summary: Get sale transaction detail
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Sale transaction detail
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SaleTransaction'
+        '404': { description: Not found }
+    delete:
+      summary: Cancel sale transaction
+      description: Marks sale as CANCELLED (soft cancel) and reverses stock if applicable.
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Sale transaction cancelled
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: Sale cancelled successfully
+        '404': { description: Not found }
+  /api/v1/sales/{id}/refund:
+    post:
+      summary: Refund sale
+      description: |
+        Creates a refund record and updates sale status to REFUNDED. Restricted to MANAGER/ADMIN.
+        Loyalty Handling:
+          * If the original sale earned loyalty points and those points are still present (not redeemed), a reversal loyalty transaction is automatically created and linked.
+          * If some or all of the points were already redeemed, the refund is still processed but no reversal occurs for the redeemed portion.
+          * Partial refunds currently reverse the proportional share of earned points based on refund amount / original grand total (rounded down).
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                amount:
+                  $ref: '#/components/schemas/Money'
+                reason:
+                  type: string
+      responses:
+        '201':
+          description: Refund created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Refund'
+        '404': { description: Not found }
+        '409': { description: Conflict (already refunded or cancelled) }
+  /api/v1/invoices:
+    post:
+      summary: Generate invoice
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [saleId]
+              properties:
+                saleId:
+                  type: string
+                customerName:
+                  type: string
+                customerPhone:
+                  type: string
+      responses:
+        '201':
+          description: Invoice generated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Invoice'
+        '400': { description: Bad request }
+        '404': { description: Sale not found }
+    get:
+      summary: List invoices
+      parameters:
+        - in: query
+          name: date
+          schema:
+            type: string
+            format: date
+        - in: query
+          name: dateTo
+          schema:
+            type: string
+            format: date
+        - in: query
+          name: paymentStatus
+          schema:
+            type: string
+            enum: [PAID, REFUNDED]
+        - in: query
+          name: page
+          schema:
+            type: integer
+            default: 1
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            default: 20
+      responses:
+        '200':
+          description: List of invoices
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  total: { type: integer }
+                  invoices:
+                    type: array
+                    items: { $ref: '#/components/schemas/Invoice' }
+        '400': { description: Bad request }
+  /api/v1/invoices/{id}:
+    get:
+      summary: Get invoice detail
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Invoice detail
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Invoice'
+        '404': { description: Not found }
+  /api/v1/invoices/{id}/refund:
+    post:
+      summary: Refund invoice
+      description: |
+        Marks invoice as refunded and generates associated refund record. Restricted to MANAGER/ADMIN.
+        If invoice is tied to a sale that earned loyalty points, the same loyalty reversal logic applies as with direct sale refunds.
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                amount:
+                  $ref: '#/components/schemas/Money'
+                reason:
+                  type: string
+      responses:
+        '201':
+          description: Invoice refund created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Refund'
+        '404': { description: Not found }
+        '409': { description: Conflict (already refunded) }
+

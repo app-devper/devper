@@ -7,6 +7,7 @@ import com.devper.app.core.design.state.NetworkState
 import com.devper.app.core.design.state.ProgressBarState
 import com.devper.app.core.design.state.Queue
 import com.devper.app.core.design.state.UIComponent
+import com.devper.app.core.domain.model.product.Product
 
 data class ProductState(
     val categoryId: Int? = null,
@@ -14,6 +15,7 @@ data class ProductState(
     val hasNextPage: Boolean = true,
     val wishlist: Wishlist = Wishlist(),
     val selectedCategory: Category = categoryAll,
+    val products: List<Product> = emptyList(),
     val progressBarState: ProgressBarState = ProgressBarState.Idle,
     val networkState: NetworkState = NetworkState.Good,
     val errorQueue: Queue<UIComponent> = Queue(mutableListOf()),

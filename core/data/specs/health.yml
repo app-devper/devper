@@ -1,0 +1,21 @@
+openapi: 3.0.3
+info:
+  title: Pharmacy POS - Health Endpoint
+  version: 1.0.0
+  description: Liveness endpoint (no auth required).
+servers:
+  - url: https://api.pharmacy-pos.com
+paths:
+  /health:
+    get:
+      summary: Health check
+      description: Returns service status.
+      responses:
+        '200':
+          description: Service healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: string, example: ok }
